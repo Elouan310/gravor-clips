@@ -1,0 +1,28 @@
+name: Clip
+on:
+  push:
+    paths: [entree/commande.json]
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency: clip
+jobs:
+  clip:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    environment: github-pages
+    steps:
+      - uses: actions/checkout@v6
+      - run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+          python3 -m venv .venv && .venv/bin/pip -q install numpy pillow opencv-python-headless
+          curl -fsSL -o police.ttf https://raw.githubusercontent.com/google/fonts/main/ofl/anton/Anton-Regular.ttf
+          mkdir -p site visuels
+          ID=$(python3 -c "import json,re;i=json.load(open('entree/commande.json'))['id'];assert re.fullmatch('[a-z0-9]{6,20}',i);print(i)")
+          .venv/bin/python clip.py entree/son.mp3 entree/commande.json visuels police.ttf "site/$ID.mp4"
+          echo '{"ok":true}' > "site/$ID.json"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: site
+      - uses: actions/deploy-pages@v4
